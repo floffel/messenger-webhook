@@ -127,10 +127,10 @@ pub use error::{Error, LimitUnit, Result};
 pub use headers::Headers;
 pub use model::SYNTHETIC_ID_PREFIX;
 pub use model::{
-    Attachment, AttachmentKind, Channel, ChannelName, DeliveryStatus, IdempotencyKey,
-    InteractiveReply, NormalizedMessage, OutboundMessage, ProviderMethod, ProviderOperation,
-    ProviderPayload, Reaction, RetryPolicy, MAX_CHANNEL_NAME_BYTES, MAX_IDEMPOTENCY_KEY_BYTES,
-    MAX_INTERACTIVE_ID_BYTES, MAX_INTERACTIVE_TITLE_CHARS,
+    Attachment, AttachmentKind, Channel, ChannelName, DeliveryError, DeliveryStatus,
+    IdempotencyKey, InteractiveReply, NormalizedMessage, OutboundMessage, ProviderMethod,
+    ProviderOperation, ProviderPayload, Reaction, RetryPolicy, MAX_CHANNEL_NAME_BYTES,
+    MAX_IDEMPOTENCY_KEY_BYTES, MAX_INTERACTIVE_ID_BYTES, MAX_INTERACTIVE_TITLE_CHARS,
 };
 pub use registry::Registry;
 pub use rich::{SpanError, TextFormat, TextSpan};

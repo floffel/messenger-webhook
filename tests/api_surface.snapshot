@@ -36,7 +36,7 @@ src/lib.rs:use error::{Error,LimitUnit,Result}
 src/lib.rs:use headers::Headers
 src/lib.rs:use matrix::MatrixAdapter
 src/lib.rs:use model::SYNTHETIC_ID_PREFIX
-src/lib.rs:use model::{Attachment,AttachmentKind,Channel,ChannelName,DeliveryStatus,IdempotencyKey,InteractiveReply,NormalizedMessage,OutboundMessage,ProviderMethod,ProviderOperation,ProviderPayload,Reaction,RetryPolicy,MAX_CHANNEL_NAME_BYTES,MAX_IDEMPOTENCY_KEY_BYTES,MAX_INTERACTIVE_ID_BYTES,MAX_INTERACTIVE_TITLE_CHARS,}
+src/lib.rs:use model::{Attachment,AttachmentKind,Channel,ChannelName,DeliveryError,DeliveryStatus,IdempotencyKey,InteractiveReply,NormalizedMessage,OutboundMessage,ProviderMethod,ProviderOperation,ProviderPayload,Reaction,RetryPolicy,MAX_CHANNEL_NAME_BYTES,MAX_IDEMPOTENCY_KEY_BYTES,MAX_INTERACTIVE_ID_BYTES,MAX_INTERACTIVE_TITLE_CHARS,}
 src/lib.rs:use registry::Registry
 src/lib.rs:use rich::{SpanError,TextFormat,TextSpan}
 src/lib.rs:use secret::Secret
@@ -238,6 +238,7 @@ src/model.rs:impl AttachmentKind:fn as_str
 src/model.rs:impl Channel:fn as_str
 src/model.rs:impl Channel:fn other
 src/model.rs:impl ChannelName:fn as_str
+src/model.rs:impl DeliveryError:fn is_empty
 src/model.rs:impl DeliveryStatus:fn as_str
 src/model.rs:impl IdempotencyKey:fn as_str
 src/model.rs:impl IdempotencyKey:fn new
@@ -289,6 +290,7 @@ src/model.rs:impl RetryPolicy:fn as_str
 src/model.rs:impl RetryPolicy:fn is_unsafe_without_key
 src/model.rs:struct Attachment
 src/model.rs:struct ChannelName
+src/model.rs:struct DeliveryError
 src/model.rs:struct IdempotencyKey
 src/model.rs:struct InteractiveReply
 src/model.rs:struct NormalizedMessage

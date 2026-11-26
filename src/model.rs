@@ -744,6 +744,51 @@ impl DeliveryStatus {
     }
 }
 
+/// Why a provider reports an outbound message as failed.
+///
+/// Every field is optional because providers fill their error objects
+/// differently per error class; the crate carries what was sent and never
+/// invents a value.
+///
+/// ```
+/// use messenger_webhook::DeliveryError;
+///
+/// let error = DeliveryError::default();
+/// assert_eq!(error.code, None);
+/// assert!(error.is_empty());
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub struct DeliveryError {
+    /// Provider error code (`WhatsApp` `errors[].code`, e.g. `131047`).
+    pub code: Option<i64>,
+    /// Short provider title (`WhatsApp` `errors[].title`).
+    pub title: Option<String>,
+    /// Longer provider message (`WhatsApp` `errors[].message`).
+    pub message: Option<String>,
+    /// Provider detail text (`WhatsApp` `errors[].error_data.details`).
+    pub details: Option<String>,
+}
+
+impl DeliveryError {
+    /// True when the provider sent an error object with none of the fields.
+    ///
+    /// ```
+    /// use messenger_webhook::DeliveryError;
+    ///
+    /// let mut error = DeliveryError::default();
+    /// error.code = Some(131_047);
+    /// assert!(!error.is_empty());
+    /// ```
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.code.is_none()
+            && self.title.is_none()
+            && self.message.is_none()
+            && self.details.is_none()
+    }
+}
+
 /// Prefix of an [`NormalizedMessage::external_id`] this crate synthesised.
 ///
 /// A provider-assigned id never carries it, so `external_id.starts_with(…)` —
@@ -957,6 +1002,35 @@ pub struct NormalizedMessage {
     /// Matrix `m.receipt` events carry the receipt event's own `event_id` in
     /// [`Self::external_id`] and name the message that was read here.
     pub status_for: Option<String>,
+    /// Why the provider reports [`Self::status`] as failed, when it said why.
+    ///
+    /// `WhatsApp` carries the first entry of a `failed` status's `errors[]`
+    /// here (for example code `131047`, outside the customer service window).
+    pub status_error: Option<DeliveryError>,
+    /// Provider id of the webhook delivery that carried this event, when the
+    /// provider numbers deliveries separately from messages.
+    ///
+    /// Telegram's `update_id` lands here. It is unique per bot across chats,
+    /// and a redelivered update keeps it, so it is the idempotency key for a
+    /// consumer that must treat an edit (same `message_id`, new update) as a
+    /// separate event. `WhatsApp` and Matrix have no such id.
+    pub delivery_id: Option<String>,
+    /// The receiving business account the event arrived at, when the
+    /// provider names it in the envelope.
+    ///
+    /// `WhatsApp` sets `metadata.phone_number_id`: the key a multi-number
+    /// consumer routes on, because one app subscription can deliver for many
+    /// numbers. It applies to messages and statuses alike.
+    pub account_id: Option<String>,
+    /// Human-readable form of [`Self::account_id`] (`WhatsApp`
+    /// `metadata.display_phone_number`), when the provider sent one.
+    pub account_display: Option<String>,
+    /// Provider kind of the conversation, verbatim (Telegram `chat.type`:
+    /// `private`, `group`, `supergroup` or `channel`).
+    ///
+    /// Only a `private` chat belongs to one person, which matters before a
+    /// consumer binds the conversation to an identity.
+    pub conversation_type: Option<String>,
     /// Chosen option carried by an interactive reply, when the provider sends
     /// one. The option id is the value a bot must echo back; it is kept
     /// separate from [`Self::text`], which only holds the title.
@@ -997,6 +1071,11 @@ impl NormalizedMessage {
             reaction: None,
             status: None,
             status_for: None,
+            status_error: None,
+            delivery_id: None,
+            account_id: None,
+            account_display: None,
+            conversation_type: None,
             interactive_reply: None,
             spans: Vec::new(),
             provider_type: None,

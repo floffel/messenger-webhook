@@ -189,6 +189,11 @@ impl<'a> Message<'a> {
         child(self.value, CHAT).and_then(|chat| id(chat, ID))
     }
 
+    /// The provider's `chat.type`.
+    pub(super) fn chat_type(self) -> Option<String> {
+        chat_type(self.value)
+    }
+
     /// The provider's `from.id`.
     pub(super) fn user_id(self) -> Option<String> {
         child(self.value, FROM).and_then(|from| id(from, ID))
@@ -380,6 +385,11 @@ impl<'a> MessageReactionUpdated<'a> {
         child(self.value, CHAT).and_then(|chat| id(chat, ID))
     }
 
+    /// The provider's `chat.type`.
+    pub(super) fn chat_type(self) -> Option<String> {
+        chat_type(self.value)
+    }
+
     /// The provider's `user.id`.
     pub(super) fn user_id(self) -> Option<String> {
         child(self.value, USER).and_then(|user| id(user, ID))
@@ -432,6 +442,15 @@ impl<'a> Reaction<'a> {
 }
 
 /// Borrows `field` from a Telegram object.
+/// `chat.type` of an object that carries a `chat`, when it is a non-empty string.
+fn chat_type(object: &Value) -> Option<String> {
+    child(object, CHAT)
+        .and_then(|chat| string(chat, TYPE))
+        .map(str::trim)
+        .filter(|kind| !kind.is_empty())
+        .map(str::to_owned)
+}
+
 pub(super) fn child<'a>(object: &'a Value, field: &str) -> Option<&'a Value> {
     json::child(object, field)
 }

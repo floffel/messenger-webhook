@@ -28,8 +28,9 @@ use crate::headers::Headers;
 use crate::id;
 use crate::json;
 use crate::model::{
-    Attachment, AttachmentKind, Channel, DeliveryStatus, InteractiveReply, NormalizedMessage,
-    OutboundMessage, ProviderMethod, ProviderOperation, ProviderPayload, Reaction,
+    Attachment, AttachmentKind, Channel, DeliveryError, DeliveryStatus, InteractiveReply,
+    NormalizedMessage, OutboundMessage, ProviderMethod, ProviderOperation, ProviderPayload,
+    Reaction,
 };
 use crate::secret::Secret;
 use crate::signature::{self, META_SIGNATURE_HEADER};
@@ -205,19 +206,20 @@ impl Adapter for WhatsAppAdapter {
                     continue;
                 };
                 let value_path = format!("/entry/{entry_index}/changes/{change_index}/value");
+                let account = Account::of(value);
                 for (message_index, message) in json::array(value, "messages").iter().enumerate() {
                     if !is_message(message) {
                         continue;
                     }
                     let path = format!("{value_path}/messages/{message_index}");
-                    events.push(normalize_message(message, &path)?);
+                    events.push(account.stamp(normalize_message(message, &path)?));
                 }
                 for (status_index, status) in json::array(value, "statuses").iter().enumerate() {
                     if !is_status(status) {
                         continue;
                     }
                     let path = format!("{value_path}/statuses/{status_index}");
-                    events.push(normalize_status(status, &path)?);
+                    events.push(account.stamp(normalize_status(status, &path)?));
                 }
             }
         }
@@ -658,9 +660,49 @@ fn normalize_status(status: &Value, envelope_path: &str) -> Result<NormalizedMes
         NormalizedMessage::carrier(Channel::WhatsApp, external_id, recipient.clone(), recipient);
     normalized.timestamp = json::integer(status, "timestamp");
     normalized.status = Some(delivery_status(state));
+    normalized.status_error = json::array(status, "errors")
+        .first()
+        .and_then(delivery_error);
     normalized.provider_type = Some("status".to_owned());
     normalized.raw = Some(status.clone());
     Ok(normalized)
+}
+
+/// The receiving number named by a `changes[].value.metadata` object.
+struct Account {
+    id: Option<String>,
+    display: Option<String>,
+}
+
+impl Account {
+    fn of(value: &Value) -> Self {
+        let metadata = json::child(value, "metadata");
+        Self {
+            id: metadata.and_then(|metadata| json::id(metadata, "phone_number_id")),
+            display: metadata
+                .and_then(|metadata| json::string(metadata, "display_phone_number"))
+                .map(str::to_owned),
+        }
+    }
+
+    fn stamp(&self, mut normalized: NormalizedMessage) -> NormalizedMessage {
+        normalized.account_id.clone_from(&self.id);
+        normalized.account_display.clone_from(&self.display);
+        normalized
+    }
+}
+
+/// Maps one `statuses[].errors[]` entry; `None` when it carries nothing.
+fn delivery_error(error: &Value) -> Option<DeliveryError> {
+    let out = DeliveryError {
+        code: json::integer(error, "code"),
+        title: json::string(error, "title").map(str::to_owned),
+        message: json::string(error, "message").map(str::to_owned),
+        details: json::child(error, "error_data")
+            .and_then(|data| json::string(data, "details"))
+            .map(str::to_owned),
+    };
+    (!out.is_empty()).then_some(out)
 }
 
 fn delivery_status(state: &str) -> DeliveryStatus {

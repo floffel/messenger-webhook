@@ -193,12 +193,12 @@ impl Adapter for TelegramAdapter {
                 || format!("/{}", kind.field()),
                 |id| format!("/{}#update_id={id}", kind.field()),
             );
-            match kind {
-                schema::UpdateKind::MessageReaction => {
-                    events.push(normalize_reaction(object, &discriminator)?);
-                }
-                _ => events.push(normalize_message(object, kind, &discriminator)?),
-            }
+            let mut event = match kind {
+                schema::UpdateKind::MessageReaction => normalize_reaction(object, &discriminator)?,
+                _ => normalize_message(object, kind, &discriminator)?,
+            };
+            event.delivery_id.clone_from(&update_id);
+            events.push(event);
         }
         Ok(events)
     }
@@ -730,6 +730,7 @@ fn normalize_message(
     let mut normalized =
         NormalizedMessage::carrier(Channel::Telegram, external_id, conversation_id, sender_id);
     normalized.edit_of = kind.is_edit().then(|| normalized.external_id.clone());
+    normalized.conversation_type = message.chat_type();
     normalized.timestamp = message.timestamp();
     normalized.attachments = attachments(message);
     normalized.reply_to = message.reply_to();
@@ -899,6 +900,7 @@ fn normalize_reaction(reaction: &Value, envelope_discriminator: &str) -> Result<
         sender_id,
     );
     normalized.timestamp = reaction.timestamp();
+    normalized.conversation_type = reaction.chat_type();
     normalized.reaction = Some(Reaction::from_parts(
         message_id,
         emoji,
