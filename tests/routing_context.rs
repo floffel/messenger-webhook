@@ -6,6 +6,7 @@
 //! `WhatsApp` status says why it failed. None of that lives in the message's
 //! own `raw` object, so the adapter must carry it onto each event.
 
+#![cfg(all(feature = "whatsapp", feature = "telegram"))]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use messenger_webhook::{Adapter, DeliveryStatus, TelegramAdapter, WhatsAppAdapter};
